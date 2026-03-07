@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'bisection_screen.dart';
 import 'newton_screen.dart';
 import 'secant_screen.dart';
+import 'false_position_screen.dart';
+import 'lagrange_screen.dart';
+import 'newton_interpolation_screen.dart';
+import 'trapezoidal_screen.dart';
+import 'simpson_screen.dart';
+import 'finite_differences_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -17,7 +24,9 @@ class HomeScreen extends StatelessWidget {
         'title': 'Método de Bisección',
         'description':
             'Encuentra raíces de funciones continuas dividiendo el intervalo a la mitad.',
-        'icon': Icons.call_split,
+        'icon': Icons.call_split_rounded,
+        'color': Colors.cyan,
+        'formula': r'x_m = \frac{a + b}{2}',
         'route': () => Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const BisectionScreen()),
@@ -26,153 +35,360 @@ class HomeScreen extends StatelessWidget {
       {
         'title': 'Newton-Raphson',
         'description':
-            'Método abierto iterativo basado en la derivada de la función.',
-        'icon': Icons.insights,
+            'Método abierto iterativo de rápida convergencia basado en la derivada.',
+        'icon': Icons.insights_rounded,
+        'color': Colors.teal,
+        'formula': r'x_{n+1} = x_n - \frac{f(x_n)}{f^{\prime}(x_n)}',
         'route': () => Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const NewtonScreen()),
         ),
       },
       {
-        'title': 'Secante',
+        'title': 'Método de la Secante',
         'description':
-            'Método iterativo similar a Newton-Raphson pero sin derivadas.',
-        'icon': Icons.linear_scale,
+            'Método iterativo similar a Newton-Raphson pero aproxima la derivada.',
+        'icon': Icons.linear_scale_rounded,
+        'color': Colors.indigoAccent,
+        'formula':
+            r'x_{n+1} = x_n - \frac{f(x_n)(x_n - x_{n-1})}{f(x_n) - f(x_{n-1})}',
         'route': () => Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const SecantScreen()),
+        ),
+      },
+      {
+        'title': 'Regla Falsa (Falsa Posición)',
+        'description':
+            'Variante de bisección usando interpolación lineal iterativamente.',
+        'icon': Icons.timeline_rounded,
+        'color': Colors.orange,
+        'formula': r'c = b - \frac{f(b)(a - b)}{f(a) - f(b)}',
+        'route': () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const FalsePositionScreen()),
+        ),
+      },
+      {
+        'title': 'Interpolación Lagrange',
+        'description':
+            'Genera un polinomio que pasa por todos los puntos establecidos.',
+        'icon': Icons.scatter_plot_rounded,
+        'color': Colors.amber.shade700,
+        'formula': r'P(x) = \sum y_i \prod \frac{x - x_j}{x_i - x_j}',
+        'route': () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const LagrangeScreen()),
+        ),
+      },
+      {
+        'title': 'Interpolación Newton',
+        'description':
+            'Polinomios progresivos utilizando diferencias divididas.',
+        'icon': Icons.line_axis_rounded,
+        'color': Colors.redAccent,
+        'formula': r'P(x) = f[x_0] + f[x_0, x_1](x - x_0) + \dots',
+        'route': () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const NewtonInterpolationScreen(),
+          ),
+        ),
+      },
+      {
+        'title': 'Regla del Trapecio',
+        'description':
+            'Cálculo de integral definida dividiendo todo en trapecios.',
+        'icon': Icons.area_chart_rounded,
+        'color': Colors.deepPurple,
+        'formula': r'\int \approx \frac{h}{2} [f(a) + 2\sum f(x_i) + f(b)]',
+        'route': () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const TrapezoidalScreen()),
+        ),
+      },
+      {
+        'title': 'Simpson 1/3 (Integrales)',
+        'description':
+            'Área bajo la curva aproxima mediante parábolas. (n par).',
+        'icon': Icons.stacked_line_chart_rounded,
+        'color': Colors.pinkAccent,
+        'formula':
+            r'\int \approx \frac{h}{3} [f_0 + 4\Sigma_{i} + 2\Sigma_{p} + f_n]',
+        'route': () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const SimpsonScreen()),
+        ),
+      },
+      {
+        'title': 'Diferencias Finitas',
+        'description':
+            'Derivación numérica usando aproximación hacia adelante (límite).',
+        'icon': Icons.architecture_rounded,
+        'color': Colors.lightGreen,
+        'formula': r"f'(x) \approx \frac{f(x+h) - f(x)}{h}",
+        'route': () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const FiniteDifferencesScreen(),
+          ),
         ),
       },
     ];
 
     return Scaffold(
       backgroundColor: theme.colorScheme.background,
-      appBar: AppBar(
-        title: const Text(
-          'Numerical Lab',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: theme.colorScheme.background,
-        elevation: 0,
-        centerTitle: true,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Cabecera / Bienvenida
-            Container(
-              padding: const EdgeInsets.symmetric(
-                vertical: 32.0,
-                horizontal: 24.0,
-              ),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withOpacity(0.1),
-                borderRadius: theme.radius,
-                border: Border.all(
-                  color: theme.colorScheme.primary.withOpacity(0.2),
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            expandedHeight: 200.0,
+            floating: false,
+            pinned: true,
+            backgroundColor: theme.colorScheme.background,
+            elevation: 0,
+            flexibleSpace: FlexibleSpaceBar(
+              background: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      theme.colorScheme.background,
+                      theme.colorScheme.primary.withOpacity(0.15),
+                      theme.colorScheme.background,
+                    ],
+                  ),
                 ),
-              ),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.calculate_outlined,
-                    size: 64,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(height: 16),
-                  Text('Bienvenido', style: theme.textTheme.h2),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Laboratorio interactivo de Métodos Numéricos',
-                    style: theme.textTheme.large.copyWith(
-                      color: theme.colorScheme.mutedForeground,
+                child: Stack(
+                  children: [
+                    // Grid pattern background
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: GridPainter(
+                          color: theme.colorScheme.border.withOpacity(0.5),
+                        ),
+                      ),
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 32),
-
-            // Sección de Métodos
-            Text('Métodos Disponibles', style: theme.textTheme.h4),
-            const SizedBox(height: 16),
-
-            // Grid de tarjetas de métodos
-            LayoutBuilder(
-              builder: (context, constraints) {
-                // Determine the number of columns based on screen width
-                int crossAxisCount = constraints.maxWidth > 800
-                    ? 3
-                    : (constraints.maxWidth > 500 ? 2 : 1);
-
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    crossAxisSpacing: 16.0,
-                    mainAxisSpacing: 16.0,
-                    childAspectRatio: 1.5,
-                  ),
-                  itemCount: methods.length,
-                  itemBuilder: (context, index) {
-                    final method = methods[index];
-                    return GestureDetector(
-                      onTap: method['route'] as VoidCallback,
-                      child: Container(
-                        padding: const EdgeInsets.all(20.0),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.card,
-                          borderRadius: theme.radius,
-                          border: Border.all(color: theme.colorScheme.border),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                    SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24.0,
+                          vertical: 16.0,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
-                              method['icon'] as IconData,
-                              size: 32,
-                              color: theme.colorScheme.primary,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primary.withOpacity(
+                                  0.2,
+                                ),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: theme.colorScheme.primary.withOpacity(
+                                    0.5,
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                'Laboratorio Matemático',
+                                style: TextStyle(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 10,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
                             ),
-                            const Spacer(),
+                            const SizedBox(height: 12),
                             Text(
-                              method['title'] as String,
+                              'Numerical\nLab',
+                              style: theme.textTheme.h1.copyWith(
+                                fontSize: 36,
+                                height: 1.1,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -1,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Explora algoritmos de análisis numérico de forma interactiva.',
                               style: theme.textTheme.large.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              method['description'] as String,
-                              style: TextStyle(
                                 color: theme.colorScheme.mutedForeground,
-                                fontSize: 13,
+                                fontWeight: FontWeight.normal,
+                                fontSize: 14,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
                       ),
-                    );
-                  },
-                );
-              },
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.all(16.0),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final method = methods[index];
+                final color = method['color'] as Color;
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16.0),
+                  child: InkWell(
+                    onTap: method['route'] as VoidCallback,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.card,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: theme.colorScheme.border,
+                          width: 1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.15),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(11),
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              right: -20,
+                              top: -20,
+                              child: Container(
+                                width: 100,
+                                height: 100,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: color.withOpacity(0.05),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: color.withOpacity(0.1),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          border: Border.all(
+                                            color: color.withOpacity(0.3),
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          method['icon'] as IconData,
+                                          size: 20,
+                                          color: color,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          method['title'] as String,
+                                          style: theme.textTheme.h4.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            letterSpacing: -0.5,
+                                            fontSize: 18,
+                                          ),
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.arrow_forward_ios_rounded,
+                                        color: theme.colorScheme.mutedForeground
+                                            .withOpacity(0.5),
+                                        size: 14,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    method['description'] as String,
+                                    style: theme.textTheme.p.copyWith(
+                                      color: theme.colorScheme.mutedForeground,
+                                      height: 1.3,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                      horizontal: 16,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.background
+                                          .withOpacity(0.5),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Math.tex(
+                                      method['formula'] as String,
+                                      textStyle: TextStyle(
+                                        fontSize: 13,
+                                        color: color.withOpacity(0.9),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }, childCount: methods.length),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class GridPainter extends CustomPainter {
+  final Color color;
+
+  GridPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.0;
+
+    const spacing = 30.0;
+
+    for (double i = 0; i < size.width; i += spacing) {
+      canvas.drawLine(Offset(i, 0), Offset(i, size.height), paint);
+    }
+
+    for (double i = 0; i < size.height; i += spacing) {
+      canvas.drawLine(Offset(0, i), Offset(size.width, i), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

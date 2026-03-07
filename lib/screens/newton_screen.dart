@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import '../logic/solver.dart';
 
 class NewtonScreen extends StatefulWidget {
@@ -85,7 +86,7 @@ class _NewtonScreenState extends State<NewtonScreen> {
 
     try {
       for (double x = startX; x <= endX; x += step) {
-        final y = _solver.evaluate(expression, x);
+        final y = _solver.evaluateString(expression, x);
         if (y.isFinite && !y.isNaN) {
           spots.add(FlSpot(x, y));
           if (y < minY) minY = y;
@@ -236,8 +237,37 @@ class _NewtonScreenState extends State<NewtonScreen> {
           children: [
             ShadCard(
               title: const Text('Parámetros de Entrada'),
-              description: const Text(
-                'Define la función f(x) y el valor inicial x0.',
+              description: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Define la función f(x) y el valor inicial x0.'),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.teal.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: Colors.teal.withOpacity(0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.functions, size: 16, color: Colors.teal),
+                        const SizedBox(width: 8),
+                        Math.tex(
+                          r'x_{n+1} = x_n - \frac{f(x_n)}{f^{\prime}(x_n)}',
+                          textStyle: TextStyle(
+                            fontSize: 18,
+                            color: Colors.teal,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               child: Padding(
                 padding: const EdgeInsets.only(top: 16.0),
@@ -483,7 +513,7 @@ class _NewtonScreenState extends State<NewtonScreen> {
                               spots: [
                                 FlSpot(
                                   _root!,
-                                  _solver.evaluate(
+                                  _solver.evaluateString(
                                     _functionController.text,
                                     _root!,
                                   ),

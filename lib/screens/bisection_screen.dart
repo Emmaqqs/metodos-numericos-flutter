@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import '../logic/solver.dart';
 
 class BisectionScreen extends StatefulWidget {
@@ -90,7 +91,7 @@ class _BisectionScreenState extends State<BisectionScreen> {
 
     try {
       for (double x = startX; x <= endX; x += step) {
-        final y = _solver.evaluate(expression, x);
+        double y = _solver.evaluateString(expression, x);
         if (y.isFinite && !y.isNaN) {
           spots.add(FlSpot(x, y));
           if (y < minY) minY = y;
@@ -246,8 +247,39 @@ class _BisectionScreenState extends State<BisectionScreen> {
             // Tarjeta de entrada de parámetros
             ShadCard(
               title: const Text('Parámetros de Entrada'),
-              description: const Text(
-                'Define la función f(x) y el intervalo de búsqueda [a, b].',
+              description: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Define la función f(x) y el intervalo de búsqueda [a, b].',
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.cyan.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: Colors.cyan.withOpacity(0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.functions, size: 16, color: Colors.cyan),
+                        const SizedBox(width: 8),
+                        Math.tex(
+                          r'x_m = \frac{a + b}{2}',
+                          textStyle: TextStyle(
+                            fontSize: 18,
+                            color: Colors.cyan,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               child: Padding(
                 padding: const EdgeInsets.only(top: 16.0),
@@ -517,7 +549,7 @@ class _BisectionScreenState extends State<BisectionScreen> {
                               spots: [
                                 FlSpot(
                                   _root!,
-                                  _solver.evaluate(
+                                  _solver.evaluateString(
                                     _functionController.text,
                                     _root!,
                                   ),

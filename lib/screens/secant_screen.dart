@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import '../logic/solver.dart';
 
 class SecantScreen extends StatefulWidget {
@@ -92,7 +93,7 @@ class _SecantScreenState extends State<SecantScreen> {
 
     try {
       for (double x = startX; x <= endX; x += step) {
-        final y = _solver.evaluate(expression, x);
+        final y = _solver.evaluateString(expression, x);
         if (y.isFinite && !y.isNaN) {
           spots.add(FlSpot(x, y));
           if (y < minY) minY = y;
@@ -244,8 +245,45 @@ class _SecantScreenState extends State<SecantScreen> {
           children: [
             ShadCard(
               title: const Text('Parámetros de Entrada'),
-              description: const Text(
-                'Define la función f(x) y los valores iniciales x0, x1.',
+              description: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Define la función f(x) y los valores iniciales x0, x1.',
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.indigoAccent.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: Colors.indigoAccent.withOpacity(0.3),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.functions,
+                          size: 16,
+                          color: Colors.indigoAccent,
+                        ),
+                        const SizedBox(width: 8),
+                        Math.tex(
+                          r'x_{n+1} = x_n - \frac{f(x_n)(x_n - x_{n-1})}{f(x_n) - f(x_{n-1})}',
+                          textStyle: TextStyle(
+                            fontSize: 18,
+                            color: Colors.indigoAccent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               child: Padding(
                 padding: const EdgeInsets.only(top: 16.0),
@@ -504,7 +542,7 @@ class _SecantScreenState extends State<SecantScreen> {
                               spots: [
                                 FlSpot(
                                   _root!,
-                                  _solver.evaluate(
+                                  _solver.evaluateString(
                                     _functionController.text,
                                     _root!,
                                   ),
