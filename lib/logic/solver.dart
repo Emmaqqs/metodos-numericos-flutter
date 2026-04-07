@@ -1,19 +1,26 @@
 import 'package:math_expressions/math_expressions.dart';
 
-/// Representa una iteración del método de la bisección.
 class BisectionStep {
   final int iteration;
   final double a;
+  final double fa;
   final double b;
+  final double fb;
   final double c;
+  final double fc;
   final double error;
+  final String procedure;
 
   const BisectionStep({
     required this.iteration,
     required this.a,
+    required this.fa,
     required this.b,
+    required this.fb,
     required this.c,
+    required this.fc,
     required this.error,
+    required this.procedure,
   });
 }
 
@@ -125,6 +132,18 @@ class NumericalSolver {
     }
   }
 
+  /// Genera una tabulación básica para encontrar cambios de signo.
+  List<Map<String, dynamic>> generateTabulation(String expression, double start, double end) {
+    List<Map<String, dynamic>> table = [];
+    Expression exp = parseExpression(expression);
+    
+    for (double x = start; x <= end; x++) {
+      double y = evaluate(exp, x);
+      table.add({'x': x, 'fx': y});
+    }
+    return table;
+  }
+
   /// Evalúa una función matemática ya compilada [exp] en un punto [x] dado.
   double evaluate(Expression exp, double x) {
     ContextModel cm = ContextModel();
@@ -150,60 +169,39 @@ class NumericalSolver {
     int maxIterations = 100,
   }) {
     List<BisectionStep> steps = [];
-    double c = a;
-    double cOld;
-    double error = double.infinity;
-
     Expression exp = parseExpression(expression);
-
-    double fa = evaluate(exp, a);
-    double fb = evaluate(exp, b);
-
-    // Validar el Teorema de Bolzano
-    if (fa * fb > 0) {
-      throw Exception(
-        'La función no cambia de signo en el intervalo [$a, $b]. Ajuste los valores iniciales.',
-      );
-    }
+    double cOld = a;
 
     for (int i = 1; i <= maxIterations; i++) {
-      cOld = c;
-      c = (a + b) / 2; // Punto medio
-
+      double fa = evaluate(exp, a);
+      double fb = evaluate(exp, b);
+      double c = (a + b) / 2;
       double fc = evaluate(exp, c);
+      
+      // Error absoluto: |c_actual - c_anterior|
+      double error = (i == 1) ? 0.0 : (c - cOld).abs();
 
-      // Calcular el error aproximado relativo porcentual a partir de la segunda iteración
-      if (i > 1 && c.abs() > eps) {
-        error = ((c - cOld) / c).abs() * 100;
-      }
+      steps.add(BisectionStep(
+        iteration: i,
+        a: a,
+        fa: fa,
+        b: b,
+        fb: fb,
+        c: c,
+        fc: fc,
+        error: error,
+        procedure: "x_m = \\frac{${a.toStringAsFixed(6)} + ${b.toStringAsFixed(6)}}{2} = ${c.toStringAsFixed(6)}\nf(${c.toStringAsFixed(6)}) = ${fc.toStringAsFixed(6)}",
+      ));
 
-      // Guardar la iteración actual
-      steps.add(
-        BisectionStep(
-          iteration: i,
-          a: a,
-          b: b,
-          c: c,
-          // En la primera iteración no hay error relativo aproximado, usamos 100 por convención inicial
-          error: i == 1 ? 100.0 : error,
-        ),
-      );
+      if (error < tolerance && i > 1) break;
 
-      // Criterio de paro por tolerancia o si encontramos la raíz exacta
-      if (fc.abs() < eps || (i > 1 && error < tolerance)) {
-        break;
-      }
-
-      // Decidir el nuevo subintervalo
+      cOld = c;
       if (fa * fc < 0) {
         b = c;
       } else {
         a = c;
-        fa =
-            fc; // Actualizamos f(a) para la siguiente iteración, ya que 'a' cambió
       }
     }
-
     return steps;
   }
 

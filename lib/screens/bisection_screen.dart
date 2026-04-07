@@ -27,6 +27,7 @@ class _BisectionScreenState extends State<BisectionScreen> {
   final NumericalSolver _solver = NumericalSolver();
   List<FlSpot> _spots = [];
   List<BisectionStep> _steps = [];
+  List<Map<String, dynamic>> _tabulation = [];
   double? _root;
   double _minX = -10;
   double _maxX = 10;
@@ -43,10 +44,31 @@ class _BisectionScreenState extends State<BisectionScreen> {
         _steps = [];
       });
       _generateGraph();
+      _generateTabulation();
     });
     _aController.addListener(_generateGraph);
     _bController.addListener(_generateGraph);
     _generateGraph();
+    _generateTabulation();
+  }
+
+  void _generateTabulation() {
+    final expression = _functionController.text;
+    if (expression.isEmpty) return;
+    try {
+      final tab = _solver.generateTabulation(expression, -5, 5);
+      if (mounted) {
+        setState(() {
+          _tabulation = tab;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _tabulation = [];
+        });
+      }
+    }
   }
 
   @override
@@ -434,8 +456,188 @@ class _BisectionScreenState extends State<BisectionScreen> {
 
             const SizedBox(height: 32),
 
-            // Área de Resultados
-            Text('Análisis Visual y Resultados', style: theme.textTheme.h4),
+            // Fase 1: Tabulación
+            if (_tabulation.isNotEmpty)
+              ShadCard(
+                title: const Text('Fase 1: Búsqueda del Intervalo (Tabulación)'),
+                description: const Text('Evaluando de x = -5 a x = 5 para encontrar un cambio de signo (Raíz)'),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 16.0),
+                  child: SizedBox(
+                    height: 250,
+                    child: SingleChildScrollView(
+                      child: DataTable(
+                        headingRowColor: MaterialStateProperty.all(theme.colorScheme.muted),
+                        columns: const [
+                          DataColumn(label: Text('x')),
+                          DataColumn(label: Text('f(x)')),
+                          DataColumn(label: Text('Acción')),
+                        ],
+                        rows: _tabulation.asMap().entries.map((entry) {
+                          int idx = entry.key;
+                          Map<String, dynamic> row = entry.value;
+                          final x = row['x'] as double;
+                          final fx = row['fx'] as double;
+                          
+                          // Checar si hay cambio de signo con el siguiente
+                          bool signChange = false;
+                          if (idx < _tabulation.length - 1) {
+                            final nx = _tabulation[idx + 1]['fx'] as double;
+                            if (fx * nx < 0) {
+                              signChange = true;
+                            }
+                          }
+
+                          return DataRow(
+                            color: MaterialStateProperty.resolveWith<Color?>((Set<MaterialState> states) {
+                              if (signChange) {
+                                return Colors.green.withOpacity(0.2); // Resaltar fila con cambio de signo
+                              }
+                              return null;
+                            }),
+                            cells: [
+                              DataCell(Text(x.toStringAsFixed(0))),
+                              DataCell(Text(fx.toStringAsFixed(6))),
+                              DataCell(
+                                TextButton(
+                                  onPressed: () {
+                                    _aController.text = x.toStringAsFixed(0);
+                                    _bController.text = (x + 1).toStringAsFixed(0);
+                                  },
+                                  child: const Text('Usar este intervalo'),
+                                )
+                              ),
+                            ],
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+            const SizedBox(height: 32),
+
+            // Área de Resultados (Tabla Numérica)
+            Text('Proceso Numérico', style: theme.textTheme.h4),
+            const SizedBox(height: 16),
+
+            // Tabla o Placeholder
+            if (_steps.isNotEmpty)
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: theme.radius,
+                  border: Border.all(color: theme.colorScheme.border),
+                ),
+                child: ClipRRect(
+                  borderRadius: theme.radius,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: MediaQuery.of(context).size.width - 48,
+                      ),
+                      child: DataTable(
+                        dataRowMaxHeight: double.infinity,
+                        dataRowMinHeight: 60,
+                        headingRowColor: MaterialStateProperty.all(
+                          theme.colorScheme.muted,
+                        ),
+                        headingTextStyle: TextStyle(
+                          color: theme.colorScheme.foreground,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        dataTextStyle: TextStyle(
+                          color: theme.colorScheme.foreground,
+                        ),
+                        columns: const [
+                          DataColumn(label: Text('i')),
+                          DataColumn(label: Text('a')),
+                          DataColumn(label: Text('f(a)')),
+                          DataColumn(label: Text('b')),
+                          DataColumn(label: Text('f(b)')),
+                          DataColumn(label: Text('c (Raíz)')),
+                          DataColumn(label: Text('f(c)')),
+                          DataColumn(label: Text('Error Abs')),
+                          DataColumn(label: Text('Proc.')),
+                        ],
+                        rows: _steps.map((step) {
+                          return DataRow(
+                            cells: [
+                              DataCell(Text(step.iteration.toString())),
+                              DataCell(Text(step.a.toStringAsFixed(6))),
+                              DataCell(Text(step.fa.toStringAsFixed(6))),
+                              DataCell(Text(step.b.toStringAsFixed(6))),
+                              DataCell(Text(step.fb.toStringAsFixed(6))),
+                              DataCell(
+                                Text(
+                                  step.c.toStringAsFixed(6),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.amber,
+                                  ),
+                                ),
+                              ),
+                              DataCell(Text(step.fc.toStringAsFixed(6))),
+                              DataCell(Text(step.error.toStringAsFixed(6))),
+                              DataCell(
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: step.procedure.split('\n').map((line) {
+                                      return Padding(
+                                        padding: const EdgeInsets.only(bottom: 4.0),
+                                        child: Math.tex(
+                                          line,
+                                          textStyle: const TextStyle(fontSize: 13),
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              // Placeholder para Tabla
+              Container(
+                height: 250,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.muted,
+                  borderRadius: theme.radius,
+                  border: Border.all(color: theme.colorScheme.border),
+                ),
+                child: const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.table_chart_outlined,
+                        size: 48,
+                        color: Colors.grey,
+                      ),
+                      SizedBox(height: 16),
+                      Text(
+                        'Espacio reservado para la Tabla de Iteraciones',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+            const SizedBox(height: 32),
+
+            // Análisis visual (Gráfica)
+            Text('Análisis Visual', style: theme.textTheme.h4),
             const SizedBox(height: 16),
 
             // Gráfica con fl_chart
@@ -574,93 +776,6 @@ class _BisectionScreenState extends State<BisectionScreen> {
                       ),
                     ),
             ),
-
-            const SizedBox(height: 24),
-
-            // Tabla o Placeholder
-            if (_steps.isNotEmpty)
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: theme.radius,
-                  border: Border.all(color: theme.colorScheme.border),
-                ),
-                child: ClipRRect(
-                  borderRadius: theme.radius,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minWidth: MediaQuery.of(context).size.width - 48,
-                      ),
-                      child: DataTable(
-                        headingRowColor: MaterialStateProperty.all(
-                          theme.colorScheme.muted,
-                        ),
-                        headingTextStyle: TextStyle(
-                          color: theme.colorScheme.foreground,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        dataTextStyle: TextStyle(
-                          color: theme.colorScheme.foreground,
-                        ),
-                        columns: const [
-                          DataColumn(label: Text('i')),
-                          DataColumn(label: Text('a')),
-                          DataColumn(label: Text('b')),
-                          DataColumn(label: Text('c (Raíz)')),
-                          DataColumn(label: Text('Error %')),
-                        ],
-                        rows: _steps.map((step) {
-                          return DataRow(
-                            cells: [
-                              DataCell(Text(step.iteration.toString())),
-                              DataCell(Text(step.a.toStringAsFixed(5))),
-                              DataCell(Text(step.b.toStringAsFixed(5))),
-                              DataCell(
-                                Text(
-                                  step.c.toStringAsFixed(5),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.amber,
-                                  ),
-                                ),
-                              ),
-                              DataCell(Text(step.error.toStringAsFixed(5))),
-                            ],
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            else
-              // Placeholder para Tabla
-              Container(
-                height: 250,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.muted,
-                  borderRadius: theme.radius,
-                  border: Border.all(color: theme.colorScheme.border),
-                ),
-                child: const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.table_chart_outlined,
-                        size: 48,
-                        color: Colors.grey,
-                      ),
-                      SizedBox(height: 16),
-                      Text(
-                        'Espacio reservado para la Tabla de Iteraciones',
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
           ],
         ),
       ),
