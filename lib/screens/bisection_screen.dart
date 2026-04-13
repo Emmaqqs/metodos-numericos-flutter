@@ -464,53 +464,101 @@ class _BisectionScreenState extends State<BisectionScreen> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 16.0),
                   child: SizedBox(
-                    height: 250,
-                    child: SingleChildScrollView(
-                      child: DataTable(
-                        headingRowColor: MaterialStateProperty.all(theme.colorScheme.muted),
-                        columns: const [
-                          DataColumn(label: Text('x')),
-                          DataColumn(label: Text('f(x)')),
-                          DataColumn(label: Text('Acción')),
-                        ],
-                        rows: _tabulation.asMap().entries.map((entry) {
-                          int idx = entry.key;
-                          Map<String, dynamic> row = entry.value;
-                          final x = row['x'] as double;
-                          final fx = row['fx'] as double;
-                          
-                          // Checar si hay cambio de signo con el siguiente
-                          bool signChange = false;
-                          if (idx < _tabulation.length - 1) {
-                            final nx = _tabulation[idx + 1]['fx'] as double;
-                            if (fx * nx < 0) {
-                              signChange = true;
-                            }
+                    width: double.infinity,
+                    child: Wrap(
+                      spacing: 12.0,
+                      runSpacing: 12.0,
+                      alignment: WrapAlignment.center,
+                      children: _tabulation.asMap().entries.map((entry) {
+                        int idx = entry.key;
+                        Map<String, dynamic> row = entry.value;
+                        final x = row['x'] as double;
+                        final fx = row['fx'] as double;
+                        
+                        // Checar si hay cambio de signo con el siguiente
+                        bool signChange = false;
+                        if (idx < _tabulation.length - 1) {
+                          final nx = _tabulation[idx + 1]['fx'] as double;
+                          if (fx * nx < 0) {
+                            signChange = true;
                           }
+                        }
 
-                          return DataRow(
-                            color: MaterialStateProperty.resolveWith<Color?>((Set<MaterialState> states) {
-                              if (signChange) {
-                                return Colors.green.withOpacity(0.2); // Resaltar fila con cambio de signo
-                              }
-                              return null;
-                            }),
-                            cells: [
-                              DataCell(Text(x.toStringAsFixed(0))),
-                              DataCell(Text(fx.toStringAsFixed(6))),
-                              DataCell(
-                                TextButton(
-                                  onPressed: () {
-                                    _aController.text = x.toStringAsFixed(0);
-                                    _bController.text = (x + 1).toStringAsFixed(0);
-                                  },
-                                  child: const Text('Usar este intervalo'),
+                        bool isSelected = _aController.text == x.toStringAsFixed(0) && _bController.text == (x + 1).toStringAsFixed(0);
+
+                        return Container(
+                          width: 150,
+                          padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 8.0),
+                          decoration: BoxDecoration(
+                            color: isSelected 
+                                ? Colors.blue.withOpacity(0.15) 
+                                : (signChange ? Colors.green.withOpacity(0.15) : theme.colorScheme.muted.withOpacity(0.3)),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected 
+                                  ? Colors.blue 
+                                  : (signChange ? Colors.green : theme.colorScheme.border),
+                              width: isSelected || signChange ? 2 : 1,
+                            ),
+                            boxShadow: isSelected 
+                                ? [BoxShadow(color: Colors.blue.withOpacity(0.2), blurRadius: 10, spreadRadius: 2)]
+                                : (signChange ? [BoxShadow(color: Colors.green.withOpacity(0.1), blurRadius: 8, spreadRadius: 2)] : []),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'x = ${x.toStringAsFixed(0)}', 
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: theme.colorScheme.foreground,
                                 )
                               ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'f(x) = ${fx.toStringAsFixed(3)}', 
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: theme.colorScheme.mutedForeground,
+                                )
+                              ),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                height: 32,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                     backgroundColor: isSelected
+                                         ? Colors.blue.withOpacity(0.2)
+                                         : (signChange 
+                                             ? Colors.green.withOpacity(0.2) 
+                                             : theme.colorScheme.secondary.withOpacity(0.2)),
+                                     foregroundColor: isSelected
+                                         ? Colors.blue[300]
+                                         : (signChange 
+                                             ? Colors.greenAccent 
+                                             : theme.colorScheme.foreground.withOpacity(0.8)),
+                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                     padding: const EdgeInsets.symmetric(horizontal: 12),
+                                     elevation: 0,
+                                  ),
+                                  onPressed: () {
+                                     _aController.text = x.toStringAsFixed(0);
+                                     _bController.text = (x + 1).toStringAsFixed(0);
+                                  },
+                                  child: Text(
+                                    isSelected ? 'Seleccionado' : 'Usar [x, x+1]', 
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal
+                                    )
+                                  ),
+                                ),
+                              ),
                             ],
-                          );
-                        }).toList(),
-                      ),
+                          ),
+                        );
+                      }).toList(),
                     ),
                   ),
                 ),
@@ -583,18 +631,24 @@ class _BisectionScreenState extends State<BisectionScreen> {
                               DataCell(
                                 Padding(
                                   padding: const EdgeInsets.symmetric(vertical: 8.0),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: step.procedure.split('\n').map((line) {
-                                      return Padding(
-                                        padding: const EdgeInsets.only(bottom: 4.0),
-                                        child: Math.tex(
-                                          line,
-                                          textStyle: const TextStyle(fontSize: 13),
-                                        ),
-                                      );
-                                    }).toList(),
+                                  child: Container(
+                                    constraints: const BoxConstraints(minWidth: 150),
+                                    child: SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: step.procedure.split('\n').map((line) {
+                                          return Padding(
+                                            padding: const EdgeInsets.only(bottom: 4.0, right: 32.0),
+                                            child: Math.tex(
+                                              line,
+                                              textStyle: const TextStyle(fontSize: 13),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
