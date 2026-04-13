@@ -10,6 +10,8 @@ import 'newton_interpolation_screen.dart';
 import 'trapezoidal_screen.dart';
 import 'simpson_screen.dart';
 import 'finite_differences_screen.dart';
+import 'fractal_tree_screen.dart';
+import 'koch_snowflake_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -93,6 +95,30 @@ class HomeScreen extends StatelessWidget {
           MaterialPageRoute(
             builder: (context) => const NewtonInterpolationScreen(),
           ),
+        ),
+      },
+      {
+        'title': 'Árbol Fractal',
+        'description':
+            'Genera un árbol fractal geométrico de forma recursiva.',
+        'icon': Icons.park_rounded,
+        'color': Colors.green,
+        'formula': r'rama \to 2 \times rama_{\theta}',
+        'route': () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const FractalTreePage()),
+        ),
+      },
+      {
+        'title': 'Copo de Nieve de Koch',
+        'description':
+            'Fractal generado por la sustitución recursiva de segmentos de línea.',
+        'icon': Icons.ac_unit_rounded,
+        'color': Colors.blue,
+        'formula': r'L \to L/3, L/3, L/3, L/3',
+        'route': () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const KochSnowflakePage()),
         ),
       },
       {
